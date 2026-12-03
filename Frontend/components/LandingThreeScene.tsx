@@ -59,7 +59,7 @@ export const LandingThreeScene: React.FC = () => {
         showLinkedin: !!currentData.linkedin,
         qrCodeLink: "https://printmycard.com",
         fontColor: "#FFFFFF",
-        font: "/fonts/Monocraft-ttf/Monocraft.ttf",
+        font: `${import.meta.env.BASE_URL}fonts/Monocraft-ttf/Monocraft.ttf`,
         fontBold: true,
         filletRadius: 3,
     };
