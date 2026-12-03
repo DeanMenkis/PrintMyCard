@@ -1,42 +1,37 @@
+import forms from '@tailwindcss/forms';
+import containerQueries from '@tailwindcss/container-queries';
+
 /** @type {import('tailwindcss').Config} */
 export default {
-  content: [
-    "./index.html",
-    "./src/**/*.{js,ts,jsx,tsx}",
-    "./*.{js,ts,jsx,tsx}"
-  ],
+  darkMode: 'class',
+  content: ['./index.html', './*.{js,ts,jsx,tsx}', './components/**/*.{js,ts,jsx,tsx}', './lib/**/*.{js,ts,jsx,tsx}'],
   theme: {
     extend: {
       colors: {
-        background: {
-          dark: '#0f172a', // slate-950
-        },
-        surface: {
-          dark: '#1e293b', // slate-800
-        },
-        primary: {
-          DEFAULT: '#3b82f6', // blue-500
-          hover: '#2563eb',   // blue-600
-        },
-        accent: {
-          teal: '#14b8a6',    // teal-500
-          pink: '#ec4899',    // pink-500
-        }
+        primary: '#784e97',
+        'primary-hover': '#8e62b0',
+        'accent-teal': '#8FD9D9',
+        'background-light': '#f3f0ff',
+        'background-dark': '#1d1a23',
+        'surface-dark': '#2A2534',
+        'input-bg': '#211f23',
+        'input-border': '#48434c',
       },
       fontFamily: {
-        display: ['Inter', 'system-ui', 'sans-serif'],
+        display: ['Plus Jakarta Sans', 'sans-serif'],
       },
-      animation: {
-        'float': 'float 6s ease-in-out infinite',
-        'spin-slow': 'spin 8s linear infinite',
+      borderRadius: {
+        DEFAULT: '0.5rem',
+        lg: '1rem',
+        xl: '1.5rem',
+        '2xl': '2rem',
+        full: '9999px',
       },
-      keyframes: {
-        float: {
-          '0%, 100%': { transform: 'translateY(0)' },
-          '50%': { transform: 'translateY(-20px)' },
-        }
-      }
+      boxShadow: {
+        glow: '0 0 15px rgba(120, 78, 151, 0.3)',
+        'glow-teal': '0 0 10px rgba(143, 217, 217, 0.2)',
+      },
     },
   },
-  plugins: [],
-}
+  plugins: [forms, containerQueries],
+};

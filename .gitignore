@@ -6,3 +6,5 @@ deps
 .svg
 .3mf
 __pycache__
+dist
+.DS_Store

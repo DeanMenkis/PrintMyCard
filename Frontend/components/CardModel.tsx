@@ -89,7 +89,7 @@ export const CardModel: React.FC<CardProps> = ({
     fontBold,
 }) => {
     const activeFont = fontBold
-        ? '/fonts/Monocraft-ttf/weights/Monocraft-Bold.ttf'
+        ? `${import.meta.env.BASE_URL}fonts/Monocraft-ttf/weights/Monocraft-Bold.ttf`
         : font;
 
     const shape = useMemo(() => {

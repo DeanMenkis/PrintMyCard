@@ -1,9 +1,9 @@
-/// <reference types="vite/client" />
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useCardStore } from '../store';
 import { Sidebar } from './Sidebar';
 import { ThreeScene } from './ThreeScene';
 import { ActionPanel } from './ActionPanel';
+import { generateCard3MF, preloadGenerator } from '../lib/generateInBrowser';
 
 export const Dashboard: React.FC = () => {
   const [isSidebarOpen, setSidebarOpen] = useState(false);
@@ -22,45 +22,20 @@ export const Dashboard: React.FC = () => {
     qrCodeLink,
     color,
     fontColor,
-    font,
-    filletRadius,
   } = useCardStore();
 
-  const handleGenerateJson = async () => {
-    const CARD_WIDTH = 85;
-    const CARD_HEIGHT = 54;
-    const CARD_THICKNESS = 1.6;
-    const EDGE_PADDING = 6;
+  // Warm up the WASM geometry engine + font in the background.
+  useEffect(() => {
+    preloadGenerator();
+  }, []);
 
-    const xLeft = -CARD_WIDTH / 2 + EDGE_PADDING;
-    const yTop = CARD_HEIGHT / 2 - EDGE_PADDING;
+  const handleGenerate = async () => {
+    setIsGenerating(true);
+    // Let the loading overlay paint before the (synchronous) CSG work starts.
+    await new Promise((r) => setTimeout(r, 50));
 
-    const positions = {
-      name: { x: xLeft, y: yTop },
-      jobTitle: { x: xLeft, y: yTop - 8 },
-      school: { x: xLeft, y: yTop - 14 },
-      phone: { x: xLeft, y: -CARD_HEIGHT / 2 + EDGE_PADDING },
-      email: { x: xLeft, y: -CARD_HEIGHT / 2 + EDGE_PADDING + 6 },
-      github: { x: xLeft, y: -CARD_HEIGHT / 2 + EDGE_PADDING + 12 },
-      linkedin: { x: xLeft, y: -CARD_HEIGHT / 2 + EDGE_PADDING + 18 },
-      qrCode: { x: 0, y: 0, face: 'back' }
-    };
-
-    const payload = {
-      metadata: {
-        version: "1.0",
-        timestamp: new Date().toISOString(),
-        appName: "PrintMyCard"
-      },
-      design: {
-        color,
-        font,
-        fontColor,
-        filletRadius,
-        thickness: CARD_THICKNESS,
-        dimensions: { width: CARD_WIDTH, height: CARD_HEIGHT }
-      },
-      content: {
+    try {
+      const blob = await generateCard3MF({
         name,
         email,
         jobTitle,
@@ -68,68 +43,22 @@ export const Dashboard: React.FC = () => {
         phoneNumber,
         github: showGithub ? github : null,
         linkedin: showLinkedin ? linkedin : null,
-        qrUrl: showQrCode && qrCodeLink ? qrCodeLink : "https://example.com"
-      },
-      positions
-    };
-
-    setIsGenerating(true);
-
-    try {
-      // Use VITE_API_URL from environment variables
-      let apiUrl = import.meta.env.VITE_API_URL;
-
-      if (!apiUrl) {
-        console.error("VITE_API_URL is not defined");
-        alert("Configuration Error: API URL not found. Please check environment variables.");
-        return;
-      }
-
-      // Robustly construct the URL: ensure it ends with /generate
-      // This handles both cases: whether the env var has it or not.
-      if (!apiUrl.endsWith('/generate')) {
-        // distinct handling if apiUrl ends in / to avoid double slashes
-        apiUrl = apiUrl.endsWith('/') ? `${apiUrl}generate` : `${apiUrl}/generate`;
-      }
-
-      console.log(`Attempting 3MF generation at: ${apiUrl}`);
-      console.log('Payload:', payload);
-
-      const response = await fetch(apiUrl, {
-        method: 'POST',
-        headers: {
-          "Content-Type": "application/json",
-          "ngrok-skip-browser-warning": "69420"
-        },
-        body: JSON.stringify(payload)
+        qrUrl: showQrCode && qrCodeLink ? qrCodeLink : 'https://example.com',
+        color,
+        fontColor,
       });
 
-      if (!response.ok) {
-        console.error('Server Response Status:', response.status);
-        console.error('Server Response Text:', response.statusText);
-        // Try to get error details from body if JSON
-        try {
-          const errorBody = await response.text();
-          console.error('Error Body:', errorBody);
-        } catch (e) { /* ignore */ }
-
-        throw new Error(`Server returned status ${response.status}: ${response.statusText}`);
-      }
-
-      const blob = await response.blob();
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
       a.download = `${(name || 'card').replace(/\s+/g, '_')}.3mf`;
       document.body.appendChild(a);
       a.click();
-      window.URL.revokeObjectURL(url);
       document.body.removeChild(a);
-
+      setTimeout(() => window.URL.revokeObjectURL(url), 1000);
     } catch (error) {
-      console.error("3MF Generation Error:", error);
-      // More informative user alert
-      alert(`Generation Failed.\n\nDetails: ${error instanceof Error ? error.message : 'Unknown error'}\n\nCheck console for full logs.`);
+      console.error('3MF Generation Error:', error);
+      alert(`Generation Failed.\n\nDetails: ${error instanceof Error ? error.message : 'Unknown error'}`);
     } finally {
       setIsGenerating(false);
     }
@@ -152,13 +81,13 @@ export const Dashboard: React.FC = () => {
             <div className="space-y-2">
               <h3 className="text-2xl font-bold text-white tracking-tight">Generating 3D Model</h3>
               <p className="text-white/60 text-sm leading-relaxed px-4">
-                The download will begin automatically. Please wait up to 30 seconds while the 3MF file validates and generates.
+                Building your card right here in your browser. The download will begin automatically.
               </p>
             </div>
 
             <div className="w-full bg-white/5 h-1.5 rounded-full overflow-hidden relative">
               {/* Fake progress bar: fills to 90% over 15s */}
-              <div className="absolute top-0 left-0 h-full bg-gradient-to-r from-primary via-accent-teal to-primary w-full origin-left animate-[progress_15s_ease-out_forwards]" />
+              <div className="absolute top-0 left-0 h-full bg-gradient-to-r from-primary via-accent-teal to-primary w-full origin-left animate-[progress_3s_ease-out_forwards]" />
             </div>
           </div>
         </div>
@@ -207,7 +136,7 @@ export const Dashboard: React.FC = () => {
           </div>
         </div>
 
-        <ActionPanel onGenerate={handleGenerateJson} isGenerating={isGenerating} />
+        <ActionPanel onGenerate={handleGenerate} isGenerating={isGenerating} />
 
       </main>
     </div>
